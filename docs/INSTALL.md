@@ -21,12 +21,12 @@ The first version should be 24 or later; the second should be `11.19.0`. Reopen 
 Get the matching release source for the instructions on this page.
 
 ```sh
-git clone --branch v1.0.3 https://github.com/agammann/tldr.git
+git clone --branch v1.0.4 https://github.com/agammann/tldr.git
 cd tldr
 pnpm install --frozen-lockfile
 ```
 
-The [v1.0.3 release](https://github.com/agammann/tldr/releases/tag/v1.0.3) includes the Windows private-state change. Versions through 1.0.2 use `.local` on Windows. Follow the migration section below when updating. A release-tag checkout is detached from the development branch.
+The [v1.0.4 release](https://github.com/agammann/tldr/releases/tag/v1.0.4) includes the Windows private-state change. Versions through 1.0.2 use `.local` on Windows. Follow the migration section below when updating. A release-tag checkout is detached from the development branch.
 
 There is no service build step. Optional check: `pnpm test` should finish with zero failures. It does not test your assistant's connection or install the extension.
 
@@ -116,11 +116,11 @@ Stop all tldr MCP sessions and preserve a private backup before updating. In a G
 
 ```sh
 git fetch origin --tags
-git switch --detach v1.0.3
+git switch --detach v1.0.4
 pnpm install --frozen-lockfile
 ```
 
-Use the new published tag when updating beyond 1.0.3. If you intentionally track a development branch, use `git pull --ff-only` on that branch instead. Resolve local changes or divergence before continuing. For a ZIP installation, extract a fresh copy and update the assistant and extension paths. Windows uses the per-user data directory described below. Follow the migration steps for older `.local` state. On macOS/Linux, stop all tldr MCP connections before copying a private `.local` folder into a new project folder.
+Use the new published tag when updating beyond 1.0.4. If you intentionally track a development branch, use `git pull --ff-only` on that branch instead. Resolve local changes or divergence before continuing. For a ZIP installation, extract a fresh copy and update the assistant and extension paths. Windows uses the per-user data directory described below. Follow the migration steps for older `.local` state. On macOS/Linux, stop all tldr MCP connections before copying a private `.local` folder into a new project folder.
 
 Reload the unpacked extension in the extensions manager, reconnect all tldr MCP sessions, and capture again. State in the configured directory remains available across source updates.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Highlight quoted text in the full source and let readers return to the cited takeaway.
+- Update the locked css-what dependency to 8.1.0 to resolve three audit findings.
+
 ## 1.0.3
 
 - Deliver the Windows per-user private-state location and permission checks already present in source. Keep older stores untouched and document migration and pairing rotation.
