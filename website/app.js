@@ -29,6 +29,41 @@ const views = {
 };
 const source=document.getElementById('source-list');
 for(const [id,title,text] of clauses){const detail=document.createElement('details');detail.className='clause';detail.id=id;detail.tabIndex=-1;const summary=document.createElement('summary');summary.textContent=id+' · '+title;const p=document.createElement('p');p.textContent=text;detail.append(summary,p);source.append(detail);if(id==='C0002')detail.open=true;}
-function render(view){const selected=views[view];document.querySelectorAll('[data-view]').forEach(tab=>{const active=tab.dataset.view===view;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});const panel=document.getElementById('review-panel');panel.setAttribute('aria-labelledby','tab-'+view);panel.replaceChildren();const label=document.createElement('p');label.className='view-label';label.textContent=selected.label;panel.append(label);selected.items.forEach(([title,body,refs,diff],i)=>{const article=document.createElement('article');article.className='point';const n=document.createElement('span');n.className='point-num';n.textContent=String(i+1);const content=document.createElement('div');const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=body;content.append(h,p);if(diff){const d=document.createElement('p');d.className='diff';d.innerHTML=diff;content.append(d);}for(const ref of refs){const b=document.createElement('button');b.className='cite';b.textContent='['+ref+']';b.setAttribute('aria-label','Read clause '+ref);b.addEventListener('click',()=>{const detail=document.getElementById(ref);detail.open=true;detail.focus({preventScroll:true});detail.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'nearest'});});content.append(b);}article.append(n,content);panel.append(article);});}
+// Sentence offsets in the fixed fictional clauses, keyed by the cited takeaway.
+const sentenceIndex = {
+  summary: { C0002: 1, C0003: 1, C0004: 0, C0006: 2 },
+  changes: { C0002: 1, C0004: 2 },
+  flags: { C0001: 1, C0002: 2 }
+};
+function clearHighlight() {
+  source.querySelector('.back-to-takeaway')?.remove();
+  const previous = source.querySelector('mark');
+  if (previous) previous.replaceWith(previous.textContent);
+}
+function showSentence(view, ref, citation) {
+  clearHighlight();
+  const detail = document.getElementById(ref);
+  const paragraph = detail.querySelector('p');
+  const text = paragraph.textContent;
+  const sentence = text.split(/(?<=\.) /)[sentenceIndex[view][ref] ?? 0];
+  const start = text.indexOf(sentence);
+  const mark = document.createElement('mark');
+  mark.textContent = sentence;
+  mark.tabIndex = -1;
+  paragraph.replaceChildren(text.slice(0, start), mark, text.slice(start + sentence.length));
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'cite back-to-takeaway';
+  back.textContent = 'Back to takeaway';
+  back.addEventListener('click', () => {
+    citation.focus({preventScroll:true});
+    citation.scrollIntoView({block:'center', behavior:'instant'});
+  });
+  detail.append(back);
+  detail.open = true;
+  mark.focus({preventScroll:true});
+  mark.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});
+}
+function render(view){clearHighlight();const selected=views[view];document.querySelectorAll('[data-view]').forEach(tab=>{const active=tab.dataset.view===view;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});const panel=document.getElementById('review-panel');panel.setAttribute('aria-labelledby','tab-'+view);panel.replaceChildren();const label=document.createElement('p');label.className='view-label';label.textContent=selected.label;panel.append(label);selected.items.forEach(([title,body,refs,diff],i)=>{const article=document.createElement('article');article.className='point';const n=document.createElement('span');n.className='point-num';n.textContent=String(i+1);const content=document.createElement('div');const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=body;content.append(h,p);if(diff){const d=document.createElement('p');d.className='diff';d.innerHTML=diff;content.append(d);}for(const ref of refs){const b=document.createElement('button');b.className='cite';b.textContent='['+ref+']';b.setAttribute('aria-label','Read clause '+ref);b.addEventListener('click',()=>showSentence(view,ref,b));content.append(b);}article.append(n,content);panel.append(article);});}
 const tabs=[...document.querySelectorAll('[data-view]')];tabs.forEach((tab,index)=>{tab.addEventListener('click',()=>render(tab.dataset.view));tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%tabs.length;if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=tabs.length-1;if(next!==undefined){event.preventDefault();render(tabs[next].dataset.view);tabs[next].focus();}});});
 let copyTimer;document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{const text=document.getElementById(button.dataset.copy).textContent;const status=document.getElementById('copy-status');try{await navigator.clipboard.writeText(text);status.textContent='Copied to clipboard.';}catch{status.textContent='Clipboard unavailable. Select the text and copy it manually.';}clearTimeout(copyTimer);copyTimer=setTimeout(()=>status.textContent='',4000);}));render('summary');

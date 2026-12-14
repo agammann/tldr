@@ -36,7 +36,11 @@ function render(value, clauses) {
     article.append(element('h5', 'Qualifications and exceptions'), element('p', review.qualifications));
     const quote = element('blockquote', review.quote); article.append(quote);
     const details = document.createElement('details');
-    details.append(element('summary', `Read full source [${review.id}]`), element('p', clauses[index].text, 'original-terms'));
+    const text = clauses[index].text;
+    const start = text.indexOf(review.quote);
+    const original = element('p', '', 'original-terms');
+    original.append(text.slice(0, start), element('mark', review.quote), text.slice(start + review.quote.length));
+    details.append(element('summary', `Read full source [${review.id}]`), original);
     article.append(details); results.append(article);
   }
 }

@@ -28,6 +28,7 @@ try {
   browser = await chromium.launch({ headless: true, ...(process.env.BROWSER_EXECUTABLE ? { executablePath: process.env.BROWSER_EXECUTABLE } : {}) });
   report.browser = browser.version();
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  await context.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
   const page = await context.newPage();
   page.on('pageerror', error => report.errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') report.consoleErrors.push(message.text()); });
@@ -44,6 +45,21 @@ try {
   assert.match(await page.locator('#review-panel').innerText(), /price doubled/);
   await page.locator('#review-panel .cite').first().click();
   assert.equal(await page.locator('#C0002').evaluate(node => node.open), true);
+  assert.equal(await page.locator('#C0002 mark:focus').textContent(), 'After the trial, your subscription automatically renews at $12 each month.');
+  await page.locator('#review-panel .cite').nth(1).press('Enter');
+  assert.deepEqual(await page.locator('#source-list mark').allTextContents(), ['We do not use your notes to train AI models.']);
+  await page.setViewportSize({width:390,height:844});
+  const citation = page.locator('#review-panel .cite').nth(4);
+  await citation.click();
+  const back = page.getByRole('button', {name:'Back to takeaway'});
+  assert.equal(await back.count(), 1);
+  await page.keyboard.press('Tab');
+  assert(await back.evaluate(node => node === document.activeElement));
+  await page.keyboard.press('Enter');
+  assert(await citation.evaluate(node => node === document.activeElement && node.getBoundingClientRect().top >= 0 && node.getBoundingClientRect().bottom <= innerHeight));
+  await page.locator('#tab-flags').click();
+  assert.equal(await back.count(), 0);
+  await page.setViewportSize({width:1440,height:1000});
   report.checks.exampleTabsAndExactSource = true;
   const draft = 'Your subscription costs $12 monthly.\n\nCancel at any time. Refunds are unavailable except where law requires them.';
   await page.locator('#terms-input').fill(draft);
@@ -79,6 +95,7 @@ try {
   await page.locator('#review-submit').click();
   await page.getByText('Review ready. Inspect the original wording before deciding what to do.', { exact: true }).waitFor();
   assert.equal(await page.locator('.hosted-clause').count(), 2);
+  assert.deepEqual(await page.locator('.original-terms mark').allTextContents(), splitTerms(draft).map(clause => clause.text.trim()));
   assert.deepEqual(await page.locator('.hosted-clause blockquote').allTextContents(), splitTerms(draft).map(clause => clause.text.trim()));
   report.checks.completeExactQuotesRendered = true;
   behavior = 'invalid';
