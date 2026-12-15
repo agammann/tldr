@@ -41,9 +41,20 @@ try {
   assert.match(await page.locator('#install-command').innerText(), new RegExp(`git clone --branch v${version.replaceAll('.', '\\.')} `));
   assert.match(await page.locator('#install').innerText(), /%LOCALAPPDATA%\\TermsTLDR/);
   report.checks.matchingReleaseInstallation = true;
-  await page.locator('[data-view="changes"]').click();
+  const visitorRequests = [];
+  page.on('request', request => {
+    if (request.url() === base + '/api/review/visitor') visitorRequests.push(request.method());
+  });
+  await page.getByRole('button', { name: 'Before and after sample' }).click();
+  assert.equal(await page.locator('#tab-changes:focus').getAttribute('aria-selected'), 'true');
+  assert.deepEqual(await page.locator('.diff dt').allTextContents(), ['Before', 'After', 'Before', 'After']);
+  const versions = await page.locator('.diff dd').allTextContents();
+  assert.match(versions[0], /\$6 each month/);
+  assert.match(versions[1], /\$12 each month/);
+  assert.match(versions[2], /may use your notes/);
+  assert.match(versions[3], /do not use your notes/);
   assert.match(await page.locator('#review-panel').innerText(), /price doubled/);
-  await page.locator('#review-panel .cite').first().click();
+  await page.getByRole('button', { name: 'Jump to source C0002' }).click();
   assert.equal(await page.locator('#C0002').evaluate(node => node.open), true);
   assert.equal(await page.locator('#C0002 mark:focus').textContent(), 'After the trial, your subscription automatically renews at $12 each month.');
   await page.locator('#review-panel .cite').nth(1).press('Enter');
@@ -60,6 +71,7 @@ try {
   await page.locator('#tab-flags').click();
   assert.equal(await back.count(), 0);
   await page.setViewportSize({width:1440,height:1000});
+  assert.deepEqual(visitorRequests, []);
   report.checks.exampleTabsAndExactSource = true;
   const draft = 'Your subscription costs $12 monthly.\n\nCancel at any time. Refunds are unavailable except where law requires them.';
   await page.locator('#terms-input').fill(draft);

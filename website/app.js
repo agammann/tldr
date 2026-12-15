@@ -15,9 +15,9 @@ const views = {
   ['There is an arbitration opt out.','Individual arbitration and a class action waiver apply. Small claims cases are excepted, and you can opt out of arbitration within 30 days of account creation.',['C0006']],
   ['Liability is capped.','The general cap is three months of paid fees, with an exception for liability that cannot legally be limited.',['C0007']]
  ]},
- changes:{label:'Illustrative comparison with an earlier fictional version. The example is predefined, not a live website comparison.',items:[
-  ['The monthly price doubled.','The earlier sample charged $6. The current sample charges $12. The 14 day trial and 24 hour cancellation cutoff stay the same.',['C0002'],'Monthly subscription: <del>$6</del> → <ins>$12</ins>'],
-  ['An AI training permission was removed.','The earlier sample allowed using notes to train AI models. The current wording explicitly says the service does not do that.',['C0004'],'Earlier: “We may use your notes to train AI models.”<br>Current: “We do not use your notes to train AI models.”'],
+ changes:{label:'Compare two fictional versions. Jump to the current wording to check each change.',items:[
+  ['The monthly price doubled.','The earlier sample charged $6. The current sample charges $12. The 14 day trial and 24 hour cancellation cutoff stay the same.',['C0002'],'After the trial, your subscription automatically renews at $6 each month.'],
+  ['An AI training permission was removed.','The earlier sample allowed using notes to train AI models. The current wording explicitly says the service does not do that.',['C0004'],'We may use your notes to train AI models.'],
   ['Other sample clauses are unchanged.','Cancellation, advance price notice, arbitration and liability keep the same wording in these two examples. A first real review has no earlier baseline.',['C0003','C0005','C0006','C0007']]
  ]},
  flags:{label:'Clauses to inspect, with qualifications. These are not findings that the terms are illegal or unsafe.',items:[
@@ -35,6 +35,10 @@ const sentenceIndex = {
   changes: { C0002: 1, C0004: 2 },
   flags: { C0001: 1, C0002: 2 }
 };
+function citedSentence(view, ref) {
+  const text = document.getElementById(ref).querySelector('p').textContent;
+  return text.split(/(?<=\.) /)[sentenceIndex[view][ref] ?? 0];
+}
 function clearHighlight() {
   source.querySelector('.back-to-takeaway')?.remove();
   const previous = source.querySelector('mark');
@@ -45,7 +49,7 @@ function showSentence(view, ref, citation) {
   const detail = document.getElementById(ref);
   const paragraph = detail.querySelector('p');
   const text = paragraph.textContent;
-  const sentence = text.split(/(?<=\.) /)[sentenceIndex[view][ref] ?? 0];
+  const sentence = citedSentence(view, ref);
   const start = text.indexOf(sentence);
   const mark = document.createElement('mark');
   mark.textContent = sentence;
@@ -64,6 +68,62 @@ function showSentence(view, ref, citation) {
   mark.focus({preventScroll:true});
   mark.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});
 }
-function render(view){clearHighlight();const selected=views[view];document.querySelectorAll('[data-view]').forEach(tab=>{const active=tab.dataset.view===view;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});const panel=document.getElementById('review-panel');panel.setAttribute('aria-labelledby','tab-'+view);panel.replaceChildren();const label=document.createElement('p');label.className='view-label';label.textContent=selected.label;panel.append(label);selected.items.forEach(([title,body,refs,diff],i)=>{const article=document.createElement('article');article.className='point';const n=document.createElement('span');n.className='point-num';n.textContent=String(i+1);const content=document.createElement('div');const h=document.createElement('h3');h.textContent=title;const p=document.createElement('p');p.textContent=body;content.append(h,p);if(diff){const d=document.createElement('p');d.className='diff';d.innerHTML=diff;content.append(d);}for(const ref of refs){const b=document.createElement('button');b.className='cite';b.textContent='['+ref+']';b.setAttribute('aria-label','Read clause '+ref);b.addEventListener('click',()=>showSentence(view,ref,b));content.append(b);}article.append(n,content);panel.append(article);});}
+function render(view) {
+  clearHighlight();
+  const selected = views[view];
+  document.querySelectorAll('[data-view]').forEach(tab => {
+    const active = tab.dataset.view === view;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+  });
+  const panel = document.getElementById('review-panel');
+  panel.setAttribute('aria-labelledby', 'tab-' + view);
+  const label = document.createElement('p');
+  label.className = 'view-label';
+  label.textContent = selected.label;
+  panel.replaceChildren(label);
+  selected.items.forEach(([title, body, refs, before], i) => {
+    const article = document.createElement('article');
+    article.className = 'point';
+    const n = document.createElement('span');
+    n.className = 'point-num';
+    n.textContent = String(i + 1);
+    const content = document.createElement('div');
+    const h = document.createElement('h3');
+    h.textContent = title;
+    const p = document.createElement('p');
+    p.textContent = body;
+    content.append(h, p);
+    if (before) {
+      const diff = document.createElement('dl');
+      diff.className = 'diff';
+      for (const [version, sentence] of [['Before', before], ['After', citedSentence(view, refs[0])]]) {
+        const term = document.createElement('dt');
+        term.textContent = version;
+        const wording = document.createElement('dd');
+        wording.textContent = sentence;
+        diff.append(term, wording);
+      }
+      content.append(diff);
+    }
+    for (const ref of refs) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'cite';
+      button.textContent = 'Jump to source ' + ref;
+      button.setAttribute('aria-controls', ref);
+      button.addEventListener('click', () => showSentence(view, ref, button));
+      content.append(button);
+    }
+    article.append(n, content);
+    panel.append(article);
+  });
+}
+document.getElementById('compare-sample').addEventListener('click', () => {
+  render('changes');
+  const tab = document.getElementById('tab-changes');
+  tab.focus({preventScroll:true});
+  tab.scrollIntoView({block:'start'});
+});
 const tabs=[...document.querySelectorAll('[data-view]')];tabs.forEach((tab,index)=>{tab.addEventListener('click',()=>render(tab.dataset.view));tab.addEventListener('keydown',event=>{let next;if(event.key==='ArrowRight')next=(index+1)%tabs.length;if(event.key==='ArrowLeft')next=(index+tabs.length-1)%tabs.length;if(event.key==='Home')next=0;if(event.key==='End')next=tabs.length-1;if(next!==undefined){event.preventDefault();render(tabs[next].dataset.view);tabs[next].focus();}});});
 let copyTimer;document.querySelectorAll('[data-copy]').forEach(button=>button.addEventListener('click',async()=>{const text=document.getElementById(button.dataset.copy).textContent;const status=document.getElementById('copy-status');try{await navigator.clipboard.writeText(text);status.textContent='Copied to clipboard.';}catch{status.textContent='Clipboard unavailable. Select the text and copy it manually.';}clearTimeout(copyTimer);copyTimer=setTimeout(()=>status.textContent='',4000);}));render('summary');
