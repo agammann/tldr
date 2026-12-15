@@ -2,13 +2,15 @@
 
 **Understand the terms before you agree.**
 
-[Website, example and pasted-text review](https://terms-tldr.alx21.chatgpt.site) · [Installation guide](docs/INSTALL.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+[Installation guide](docs/INSTALL.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
+
+**Try the free sample first.** Open [tldr](https://terms-tldr.alx21.chatgpt.site) and select **Before and after sample**. In **Changes**, see how the fictional CloudNotebook plan went from $6 to $12 a month. Select **Jump to source C0002** to highlight the current price. The sample needs no installation, API key or model call.
 
 tldr connects the terms page you choose in Chrome or Edge to your AI assistant. It supplies source clauses and changes since your last complete review, so your assistant can explain commitments and possible red flags with citations.
 
 **Choose a short pasted-text review on the website, or install the local MCP for browser capture and change tracking.** The optional website review uses GPT-5.4 with your own OpenAI API key and API billing. The local MCP uses your connected assistant and requires no separate model key. The extension is installed from this repository, not a browser store.
 
-## Try a short agreement
+## Optional paid review of your own text
 
 Open [Review pasted terms](https://terms-tldr.alx21.chatgpt.site/#review-your-terms), paste the wording, enter your own OpenAI API key, read the hosted review notice and submit. The website explains each source segment, shows qualifications and an exact quotation, and lets you inspect the full original text. It accepts up to 12,000 characters and 24 segments; oversized input is rejected, never silently shortened. Segment labels are reading references, not legal section numbers.
 
