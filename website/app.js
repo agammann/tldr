@@ -18,8 +18,7 @@ const views = {
  changes:{label:'Compare two fictional versions. Jump to the current wording to check each change.',items:[
   ['The monthly price doubled.','The earlier sample charged $6. The current sample charges $12. The 14 day trial and 24 hour cancellation cutoff stay the same.',['C0002'],'After the trial, your subscription automatically renews at $6 each month.'],
   ['An AI training permission was removed.','The earlier sample allowed using notes to train AI models. The current wording explicitly says the service does not do that.',['C0004'],'We may use your notes to train AI models.'],
-  ['Other sample clauses are unchanged.','Cancellation, advance price notice, arbitration and liability keep the same wording in these two examples. A first real review has no earlier baseline.',['C0003','C0005','C0006','C0007']]
- ]},
+ ], unchanged:['Unchanged clauses','Cancellation, advance price notice, arbitration and liability keep the same wording in these two examples. A first real review has no earlier baseline.',['C0003','C0005','C0006','C0007']]},
  flags:{label:'Clauses to inspect, with qualifications. These are not findings that the terms are illegal or unsafe.',items:[
   ['Automatic renewal has a cutoff.','Stopping use does not cancel billing. If you do not want another charge, use the cancellation method before the stated cutoff.',['C0002','C0003']],
   ['Dispute options are restricted.','The arbitration and class action provisions may matter if you have a dispute. The small claims exception and 30 day opt out are important qualifications.',['C0006']],
@@ -82,13 +81,19 @@ function render(view) {
   label.className = 'view-label';
   label.textContent = selected.label;
   panel.replaceChildren(label);
-  selected.items.forEach(([title, body, refs, before], i) => {
-    const article = document.createElement('article');
-    article.className = 'point';
-    const n = document.createElement('span');
-    n.className = 'point-num';
-    n.textContent = String(i + 1);
-    const content = document.createElement('div');
+  function appendItem([title, body, refs, before], i) {
+    const numbered = i !== undefined;
+    const content = document.createElement(numbered ? 'article' : 'aside');
+    if (numbered) {
+      content.className = 'point';
+      const n = document.createElement('span');
+      n.className = 'point-num';
+      n.textContent = String(i + 1);
+      content.append(n);
+    } else {
+      content.className = 'unchanged';
+      content.setAttribute('aria-label', title);
+    }
     const h = document.createElement('h3');
     h.textContent = title;
     const p = document.createElement('p');
@@ -115,9 +120,10 @@ function render(view) {
       button.addEventListener('click', () => showSentence(view, ref, button));
       content.append(button);
     }
-    article.append(n, content);
-    panel.append(article);
-  });
+    panel.append(content);
+  }
+  selected.items.forEach(appendItem);
+  if (selected.unchanged) appendItem(selected.unchanged);
 }
 document.getElementById('compare-sample').addEventListener('click', () => {
   render('changes');

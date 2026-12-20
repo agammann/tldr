@@ -47,6 +47,10 @@ try {
   });
   await page.getByRole('button', { name: 'Before and after sample' }).click();
   assert.equal(await page.locator('#tab-changes:focus').getAttribute('aria-selected'), 'true');
+  assert.deepEqual(await page.locator('#review-panel .point-num').allTextContents(), ['1', '2']);
+  const unchanged = page.getByRole('complementary', { name: 'Unchanged clauses' });
+  assert.equal(await unchanged.locator('.point-num, .diff').count(), 0);
+  assert.equal(await unchanged.getByRole('button').count(), 4);
   assert.deepEqual(await page.locator('.diff dt').allTextContents(), ['Before', 'After', 'Before', 'After']);
   const versions = await page.locator('.diff dd').allTextContents();
   assert.match(versions[0], /\$6 each month/);
@@ -60,7 +64,7 @@ try {
   await page.locator('#review-panel .cite').nth(1).press('Enter');
   assert.deepEqual(await page.locator('#source-list mark').allTextContents(), ['We do not use your notes to train AI models.']);
   await page.setViewportSize({width:390,height:844});
-  const citation = page.locator('#review-panel .cite').nth(4);
+  const citation = unchanged.getByRole('button', { name: 'Jump to source C0006' });
   await citation.click();
   const back = page.getByRole('button', {name:'Back to takeaway'});
   assert.equal(await back.count(), 1);
@@ -69,6 +73,7 @@ try {
   await page.keyboard.press('Enter');
   assert(await citation.evaluate(node => node === document.activeElement && node.getBoundingClientRect().top >= 0 && node.getBoundingClientRect().bottom <= innerHeight));
   await page.locator('#tab-flags').click();
+  assert.equal(await unchanged.count(), 0);
   assert.equal(await back.count(), 0);
   await page.setViewportSize({width:1440,height:1000});
   assert.deepEqual(visitorRequests, []);
