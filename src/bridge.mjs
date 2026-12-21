@@ -8,7 +8,7 @@ import { BRIDGE_PROTOCOL, MAX_ENVELOPE, MAX_CAPTURE_BYTES, bridgeRequest, open, 
 
 export const captureSchema = z.object({
   url: z.string().url().max(2048).refine(v => /^https?:\/\//.test(v)),
-  title: z.string().max(300), text: z.string().min(1).max(MAX_TEXT),
+  title: z.string().max(300), text: z.string().max(MAX_TEXT).regex(/[^\s\0]/),
   links: z.array(z.object({ label: z.string().max(200), url: z.string().url().max(2048) })).max(40),
   captured_at: z.string().datetime(),
   truncated: z.boolean(),

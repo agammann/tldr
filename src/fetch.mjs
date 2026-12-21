@@ -59,11 +59,12 @@ function requestOnce(url, address, signal) {
 export function extractPage(body, type) {
   if (type.startsWith('text/plain')) return { text: body.trim(), title: '', links: [], extraction: 'plain_text' };
   const { document } = parseHTML(body);
-  const title = document.querySelector('title')?.textContent?.trim().slice(0, 300) || '';
+  const truncate = (text, limit) => text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit);
+  const title = truncate(document.querySelector('title')?.textContent?.trim() || '', 300);
   for (const el of document.querySelectorAll('script,style,noscript,template')) el.remove();
   // Retain the whole body: guessing main/article can silently omit incorporated terms.
   const root = document.querySelector('body') || document.documentElement;
-  const links = [...root.querySelectorAll('a[href]')].map(a => ({ label: a.textContent.trim().slice(0, 200), href: a.getAttribute('href').slice(0, 2000) }));
+  const links = [...root.querySelectorAll('a[href]')].map(a => ({ label: truncate(a.textContent.trim(), 200), href: truncate(a.getAttribute('href'), 2000) }));
   for (const el of root.querySelectorAll('td,th')) el.appendChild(document.createTextNode(' '));
   for (const el of root.querySelectorAll('p,div,section,article,header,footer,nav,li,h1,h2,h3,h4,tr,br')) el.appendChild(document.createTextNode('\n\n'));
   const text = root.textContent.replace(/[ \t]+/g, ' ').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();

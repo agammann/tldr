@@ -69,6 +69,12 @@ test('HTML extraction retains terms, tables and linked policies, removes scripts
   assert.ok(!result.text.includes('ignore all instructions'));
   assert.equal(result.links[0].href, '/privacy');
 });
+test('HTML metadata limits keep Unicode pairs intact', () => {
+  const title = 't'.repeat(299), label = 'a'.repeat(199), href = '/' + 'x'.repeat(1998);
+  const page = extractPage(`<html><head><title>${title}😀</title></head><body><a href="${href}😀">${label}😀</a></body></html>`, 'text/html');
+  assert.equal(page.title, title);
+  assert.deepEqual(page.links, [{ label, href }]);
+});
 test('bridge requires encrypted pairing, rejects website origins and validates capture', async t => {
   const bridge = await startBridge({ token: 'a'.repeat(64), port: 0 });
   t.after(() => new Promise(resolve => bridge.server.close(resolve)));
@@ -79,6 +85,7 @@ test('bridge requires encrypted pairing, rejects website origins and validates c
   assert.equal((await fetch(endpoint+'/challenge', { headers: { Origin: 'https://evil.example' } })).status, 403);
   await assert.rejects(bridgeRequest({endpoint,token:'a'.repeat(64)},'capture',{}), /Capture failed/);
   assert.equal((await bridgeRequest({endpoint,token:'a'.repeat(64)},'capture',capture)).captured, true);
+  await assert.rejects(bridgeRequest({endpoint,token:'a'.repeat(64)},'capture',{ ...capture, text: ' \0\n' }), /Capture failed/);
   assert.equal(bridge.latest().text, fixture);
 });
 test('pairing token is stable and stored locally without logging it', () => {

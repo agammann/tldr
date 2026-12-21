@@ -77,10 +77,11 @@ try {
   const selected = await client.callTool({ name: 'review_current_page', arguments: {} });
   assert.equal(selected.structuredContent.changes.status, 'comparison_skipped_partial_capture');
   assert.equal(selected.structuredContent.browser_context.selected_text_only, true);
-  await target.evaluate(() => { window.getSelection().removeAllRanges(); document.body.innerText = 'Long terms. '.repeat(15000); });
+  await target.evaluate(() => { window.getSelection().removeAllRanges(); document.body.innerText = 'x'.repeat(159999) + '😀'; });
   await capturePage(/Partial page captured/);
   const oversized = await client.callTool({ name: 'review_current_page', arguments: {} });
   assert.equal(oversized.structuredContent.document.input_truncated, true);
+  assert.equal(oversized.structuredContent.document.character_count, 159999);
   assert.equal(oversized.structuredContent.changes.status, 'comparison_skipped_partial_capture');
   await target.locator('body').evaluate((el, html) => { el.innerHTML = html; }, completeHtml);
   await capturePage(/Page captured/);

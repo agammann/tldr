@@ -32,15 +32,16 @@ button.addEventListener('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !/^https?:\/\//.test(tab.url || '')) throw new Error('Open a regular website first. Browser settings and PDF viewer pages are not supported.');
     const [{ result: capture }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => {
+      const truncate = (text, limit) => text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit);
       const selection = window.getSelection()?.toString()?.trim() || '';
       const raw = selection || document.body.innerText;
       const links = [...document.querySelectorAll('a[href]')]
         .filter(a => /\b(terms|conditions|privacy|agreement|legal|policy)\b/i.test(`${a.textContent} ${a.getAttribute('href')}`))
         .filter(a => /^https?:\/\//.test(a.href) && a.href.length <= 2048)
-        .slice(0, 40).map(a => ({ label: a.textContent.trim().slice(0, 200), url: a.href }));
-      return { url: location.href, title: document.title.slice(0, 300), text: raw.slice(0, 160000), links, captured_at: new Date().toISOString(), truncated: raw.length > 160000, selection: !!selection };
+        .slice(0, 40).map(a => ({ label: truncate(a.textContent.trim(), 200), url: a.href }));
+      return { url: location.href, title: truncate(document.title, 300), text: truncate(raw, 160000), links, captured_at: new Date().toISOString(), truncated: raw.length > 160000, selection: !!selection };
     } });
-    if (!capture.text.trim()) throw new Error('No readable text found. Wait for the terms to load, or select the text you want reviewed.');
+    if (!/[^\s\0]/.test(capture.text)) throw new Error('No readable text found. Wait for the terms to load, or select the text you want reviewed.');
     const result = await bridgeRequest(pairing, 'capture', capture);
     if (result?.captured !== true) throw new Error('Capture was not acknowledged by your paired MCP.');
     status.textContent = `${capture.truncated || capture.selection ? 'Partial page captured. ' : 'Page captured. '}Ask your assistant: “Review my captured page, explain the important terms, what changed, and any red flags.”`;

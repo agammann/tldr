@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+- Reuse the current review when comparing terms. When a legacy baseline contains only NULs and whitespace, show all readable clauses as additions and save the new complete review.
+- Reject unreadable captures before they replace the last snapshot. Keep Unicode pairs intact at clause, capture and page metadata limits.
+- Show before and after wording in the website sample, with links to the current source and a separate list of unchanged clauses.
+
 ## 1.0.4
 
 - Highlight quoted text in the full source and let readers return to the cited takeaway.
