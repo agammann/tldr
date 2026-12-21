@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
-import { reviewText } from './review.mjs';
+import { MAX_TEXT, reviewText } from './review.mjs';
 
 export function compareTexts(before, after) {
   return compareReviews(reviewText(before), reviewText(after));
@@ -25,6 +25,19 @@ export function compareReviews(oldReview, newReview) {
   return { status: added.length || removed.length ? 'text_changed' : 'order_or_format_changed', added, removed, interpretation: 'Text difference only. The assistant must explain material changes, preserving exceptions and context. This is not proof of when the provider changed its terms.' };
 }
 
+function compareSavedText(text, report) {
+  // Older versions accepted NULs as readable before stripping them from the text.
+  if (text.length <= MAX_TEXT && text.includes('\0') && !text.replaceAll('\0', '').trim()) {
+    return {
+      status: 'text_changed',
+      added: [...report.source_clauses],
+      removed: [],
+      interpretation: 'The saved baseline had no readable text after normalization. All current clauses appear as additions. This does not establish that the provider changed its terms.'
+    };
+  }
+  return compareReviews(reviewText(text), report);
+}
+
 export class History {
   constructor(directory) { this.directory = directory; mkdirSync(directory, { recursive: true }); }
   review(text, metadata) {
@@ -41,7 +54,7 @@ export class History {
     const previous = records[key];
     report.changes = previous && previous.extraction !== metadata.extraction
       ? { status: 'capture_method_changed', interpretation: 'The extraction method differs from the previous review. No document change is inferred; this creates a new baseline for the current method.' }
-      : previous ? { ...compareReviews(reviewText(previous.text), report), baseline_saved_at: previous.saved_at, baseline_url: previous.url } : { status: 'first_review', interpretation: 'No previous copy exists for this exact URL. This review creates the baseline; changes cannot yet be assessed.' };
+      : previous ? { ...compareSavedText(previous.text, report), baseline_saved_at: previous.saved_at, baseline_url: previous.url } : { status: 'first_review', interpretation: 'No previous copy exists for this exact URL. This review creates the baseline; changes cannot yet be assessed.' };
     report.summary_instructions += ' Also explain important changes using changes.added and changes.removed. Cite removed clauses as [OLD_C0001] and current clauses as [C0001]. If first_review, clearly say there is no earlier copy to compare. Distinguish formatting changes from substantive commitments. Identify possible red flags with exact evidence and any mitigating exception; never invent a numerical safety score.';
     records[key] = { text, url: url.href, extraction: metadata.extraction, saved_at: new Date().toISOString() };
     // Keep at most 30 URL baselines. No raw URLs or titles are used as paths.
