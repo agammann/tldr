@@ -6,6 +6,20 @@ import { tmpdir } from 'node:os';
 import { MAX_TEXT } from '../src/review.mjs';
 import { History } from '../src/history.mjs';
 
+test('the newest review survives retention when the clock moves back', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'tldr-clock-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  t.mock.timers.enable({ apis: ['Date'], now: 60000 });
+  const history = new History(directory);
+  const page = i => ({ final_url: `https://example.invalid/${i}`, extraction: 'plain_text' });
+  for (let i = 0; i < 30; i++) history.review('Original.', page(i));
+  t.mock.timers.setTime(0);
+  history.review('New terms.', page(30));
+  const reopened = new History(directory);
+  assert.equal(reopened.review('Revised.', page(30)).changes.status, 'text_changed');
+  assert.equal(reopened.review('Original.', page(0)).changes.status, 'first_review');
+});
+
 test('malformed saved history stays intact and restoring the backup restores exact comparison', () => {
   const directory = mkdtempSync(join(tmpdir(), 'tldr-history-recovery-'));
   try {

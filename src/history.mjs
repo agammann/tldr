@@ -56,9 +56,10 @@ export class History {
       ? { status: 'capture_method_changed', interpretation: 'The extraction method differs from the previous review. No document change is inferred; this creates a new baseline for the current method.' }
       : previous ? { ...compareSavedText(previous.text, report), baseline_saved_at: previous.saved_at, baseline_url: previous.url } : { status: 'first_review', interpretation: 'No previous copy exists for this exact URL. This review creates the baseline; changes cannot yet be assessed.' };
     report.summary_instructions += ' Also explain important changes using changes.added and changes.removed. Cite removed clauses as [OLD_C0001] and current clauses as [C0001]. If first_review, clearly say there is no earlier copy to compare. Distinguish formatting changes from substantive commitments. Identify possible red flags with exact evidence and any mitigating exception; never invent a numerical safety score.';
-    records[key] = { text, url: url.href, extraction: metadata.extraction, saved_at: new Date().toISOString() };
-    // Keep at most 30 URL baselines. No raw URLs or titles are used as paths.
-    records = Object.fromEntries(Object.entries(records).sort((a, b) => b[1].saved_at.localeCompare(a[1].saved_at)).slice(0, 30));
+    // Keep the 30 most recently reviewed URLs in review order, even if the clock moves back.
+    const current = { text, url: url.href, extraction: metadata.extraction, saved_at: new Date().toISOString() };
+    delete records[key];
+    records = Object.fromEntries([[key, current], ...Object.entries(records).slice(0, 29)]);
     const temporary = `${file}.${randomUUID()}.tmp`;
     writeFileSync(temporary, JSON.stringify(records), { mode: 0o600 });
     renameSync(temporary, file);
