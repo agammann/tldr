@@ -15,18 +15,20 @@ const TOPICS = [
 ];
 
 export function reviewText(text, metadata = {}) {
-  if (typeof text !== 'string' || !text.trim()) throw new Error('Supply readable terms text.');
+  if (typeof text !== 'string') throw new Error('Supply readable terms text.');
   if (text.length > MAX_TEXT) throw new Error(`Terms exceed ${MAX_TEXT} characters. Supply a clearly identified section; no text was silently truncated.`);
   const normalized = text.replace(/\r\n?/g, '\n').replace(/\u0000/g, '').trim();
+  if (!normalized) throw new Error('Supply readable terms text.');
   // Lossless bounded chunks: no regex sentence splitting that loses exceptions or decimals.
   const source_clauses = [];
-  for (const paragraph of normalized.split(/\n\s*\n/).filter(p => p.trim())) {
+  for (const paragraph of normalized.split(/\n\s*\n/)) {
     let remaining = paragraph.trim();
     while (remaining.length) {
       let end = Math.min(remaining.length, 1800);
       if (end < remaining.length) {
         const space = remaining.lastIndexOf(' ', end);
         if (space > 900) end = space;
+        else if (/[\uD800-\uDBFF]/.test(remaining[end - 1])) end--;
       }
       source_clauses.push({ id: `C${String(source_clauses.length + 1).padStart(4, '0')}`, text: remaining.slice(0, end).trim() });
       remaining = remaining.slice(end).trim();

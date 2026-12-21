@@ -4,14 +4,21 @@ import { join } from 'node:path';
 import { reviewText } from './review.mjs';
 
 export function compareTexts(before, after) {
-  const oldReview = reviewText(before);
-  const newReview = reviewText(after);
+  return compareReviews(reviewText(before), reviewText(after));
+}
+
+export function compareReviews(oldReview, newReview) {
   if (oldReview.document.sha256 === newReview.document.sha256) return { status: 'unchanged', added: [], removed: [], interpretation: 'Extracted text is identical to the saved baseline.' };
   // Multiset comparison preserves repeated clauses. Movement alone is separately labeled.
   const difference = (a, b) => {
     const counts = new Map();
     for (const c of b) counts.set(c.text, (counts.get(c.text) || 0) + 1);
-    return a.filter(c => { const count = counts.get(c.text) || 0; if (count) { counts.set(c.text, count - 1); return false; } return true; });
+    return a.filter(c => {
+      const count = counts.get(c.text);
+      if (!count) return true;
+      counts.set(c.text, count - 1);
+      return false;
+    });
   };
   const added = difference(newReview.source_clauses, oldReview.source_clauses);
   const removed = difference(oldReview.source_clauses, newReview.source_clauses).map(c => ({ ...c, id: `OLD_${c.id}` }));
@@ -34,7 +41,7 @@ export class History {
     const previous = records[key];
     report.changes = previous && previous.extraction !== metadata.extraction
       ? { status: 'capture_method_changed', interpretation: 'The extraction method differs from the previous review. No document change is inferred; this creates a new baseline for the current method.' }
-      : previous ? { ...compareTexts(previous.text, text), baseline_saved_at: previous.saved_at, baseline_url: previous.url } : { status: 'first_review', interpretation: 'No previous copy exists for this exact URL. This review creates the baseline; changes cannot yet be assessed.' };
+      : previous ? { ...compareReviews(reviewText(previous.text), report), baseline_saved_at: previous.saved_at, baseline_url: previous.url } : { status: 'first_review', interpretation: 'No previous copy exists for this exact URL. This review creates the baseline; changes cannot yet be assessed.' };
     report.summary_instructions += ' Also explain important changes using changes.added and changes.removed. Cite removed clauses as [OLD_C0001] and current clauses as [C0001]. If first_review, clearly say there is no earlier copy to compare. Distinguish formatting changes from substantive commitments. Identify possible red flags with exact evidence and any mitigating exception; never invent a numerical safety score.';
     records[key] = { text, url: url.href, extraction: metadata.extraction, saved_at: new Date().toISOString() };
     // Keep at most 30 URL baselines. No raw URLs or titles are used as paths.

@@ -23,6 +23,12 @@ test('oversized input rejected and long paragraphs remain fully represented', ()
   const text = 'a'.repeat(4000);
   assert.equal(reviewText(text).source_clauses.map(c => c.text).join(''), text);
 });
+test('empty normalized terms are rejected and clause boundaries preserve Unicode', () => {
+  assert.throws(() => reviewText(' \u0000\n'), /readable/);
+  const text = 'a'.repeat(1799) + '😀!';
+  const clauses = reviewText(text).source_clauses;
+  assert.deepEqual(clauses.map(c => c.text), ['a'.repeat(1799), '😀!']);
+});
 test('no keyword match never asserts a clause is absent', () => {
   const report = reviewText('A short welcome message.');
   assert.ok(report.topic_index.every(t => t.status === 'no_keyword_match'));

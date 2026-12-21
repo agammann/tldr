@@ -3,7 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { reviewText, MAX_TEXT, REVIEW_GUIDANCE } from './review.mjs';
 import { fetchTerms } from './fetch.mjs';
-import { History, compareTexts } from './history.mjs';
+import { History, compareReviews } from './history.mjs';
 import { loadPairing, sharedBridge } from './bridge.mjs';
 import { ReviewPages } from './pages.mjs';
 import { defaultDataDirectory, prepareDataDirectory } from './private-state.mjs';
@@ -49,11 +49,12 @@ server.registerTool('review_current_page', {
   const capture = await bridge.latest();
   if (!capture) throw new Error('No page captured. Open the browser extension, pair it using the local pairing.json file, then click Capture this page.');
   const metadata = { source: 'browser_snapshot', final_url: capture.url, title: capture.title, captured_at: capture.captured_at, received_at: capture.received_at, extraction: capture.selection ? 'selected_text' : 'rendered_page_text' };
-  const report = capture.truncated || capture.selection ? reviewText(capture.text, metadata) : history.review(capture.text, metadata);
+  const partial = capture.truncated || capture.selection;
+  const report = partial ? reviewText(capture.text, metadata) : history.review(capture.text, metadata);
   report.browser_context = { candidate_policy_links: capture.links, capture_age_seconds: Math.floor((Date.now() - Date.parse(capture.received_at)) / 1000), live_tab_verified: false, selected_text_only: capture.selection };
   report.coverage.input_truncated = capture.truncated;
   report.document.input_truncated = capture.truncated;
-  if (capture.truncated || capture.selection) report.changes = { status: 'comparison_skipped_partial_capture', interpretation: 'Partial page capture. A complete baseline was not saved or overwritten.' };
+  if (partial) report.changes = { status: 'comparison_skipped_partial_capture', interpretation: 'Partial page capture. A complete baseline was not saved or overwritten.' };
   report.summary_instructions += ' State the captured URL and capture age. The active tab may have changed. If this is signup content, fetch the relevant terms links before making claims about the agreement. Linked policies may be on another domain; preserve their separate scope. Highlight possible red flags with citations and mitigating exceptions. If capture is partial, say the review is partial.';
   return report;
 }));
@@ -68,7 +69,14 @@ server.registerTool('compare_terms_text', {
   description: 'Compare old and new supplied terms. Returns removed and added clauses plus all current clauses so the assistant can explain important changes and possible red flags. Does not infer the date or legality of changes.',
   inputSchema: { before: z.string().min(1).max(MAX_TEXT), after: z.string().min(1).max(MAX_TEXT) },
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
-}, guarded(({ before, after }) => ({ ...reviewText(after), changes: compareTexts(before, after), comparison_instructions: 'Explain material changes. OLD_C references identify removed wording; C references identify current wording. Preserve conditions and exceptions. Formatting or navigation changes are not necessarily legal changes.' })));
+}, guarded(({ before, after }) => {
+  const report = reviewText(after);
+  return {
+    ...report,
+    changes: compareReviews(reviewText(before), report),
+    comparison_instructions: 'Explain material changes. OLD_C references identify removed wording; C references identify current wording. Preserve conditions and exceptions. Formatting or navigation changes are not necessarily legal changes.'
+  };
+}));
 server.registerPrompt('before_you_agree', {
   title: 'TLDR before agreeing',
   description: 'Review terms text or a public URL and explain the commitments with source citations.',
