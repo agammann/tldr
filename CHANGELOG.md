@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- Keep baselines for the 30 most recently reviewed URLs in review order, even if the system clock moves backward.
+
 ## 1.0.5
 
 - Reuse the current review when comparing terms. When a legacy baseline contains only NULs and whitespace, show all readable clauses as additions and save the new complete review.
