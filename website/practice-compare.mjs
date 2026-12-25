@@ -3,21 +3,23 @@ export const beforeSample = 'C0001 | Your trial is 14 days.\nC0002 | The plan re
 export const afterSample = 'C0001 | Your trial is 14 days.\nC0002 | The plan renews at $12 each month.\nC0003 | We do not use notes to train AI models.';
 export const guideBefore = 'C0001 | Trial lasts 14 days.\nC0002 | Renewal costs $6.\nC0003 | Paper receipts are included.';
 export const guideAfter = 'C0001 | Trial lasts 14 days.\nC0002 | Renewal costs $8.\nC0004 | Email receipts are included.';
-function parse(text) {
+function parse(text, version) {
   if (typeof text !== 'string' || text.length > 12000) throw Error('Each sample must be at most 12,000 characters.');
   const clauses = new Map();
-  for (const line of text.split(/\r?\n/)) {
+  const firstSeen = new Map();
+  for (const [index, line] of text.split(/\r?\n/).entries()) {
     if (!line.trim()) continue;
     const match = /^\s*(C[0-9]{4})\s*\|\s*(\S.*?)\s*$/.exec(line);
     if (!match) throw Error('Use one clause per line: C0001 | clause wording.');
-    if (clauses.has(match[1])) throw Error('Each clause ID must be unique: ' + match[1]);
+    if (clauses.has(match[1])) throw Error(`Each clause ID must be unique: ${match[1]} appears in ${version} on lines ${firstSeen.get(match[1])} and ${index + 1}.`);
+    firstSeen.set(match[1], index + 1);
     clauses.set(match[1], match[2]);
   }
   if (!clauses.size || clauses.size > 24) throw Error('Enter 1 to 24 clauses in each version.');
   return clauses;
 }
 export function comparePractice(before, after) {
-  const a = parse(before), b = parse(after);
+  const a = parse(before, 'Before'), b = parse(after, 'After');
   return [...new Set([...a.keys(), ...b.keys()])].sort().map(id => ({
     id, before: a.get(id) ?? null, after: b.get(id) ?? null,
     status: !a.has(id) ? 'Added' : !b.has(id) ? 'Removed' : a.get(id) === b.get(id) ? 'Unchanged' : 'Changed'

@@ -10,7 +10,8 @@ test('comparison is ID-based, preserves literal text and detects additions and r
     [['C0001','Unchanged','same','same'],['C0002','Removed','old',null],['C0003','Added',null,'new']]);
 });
 test('duplicates and malformed or empty samples fail instead of guessing clause identity', () => {
-  assert.throws(() => comparePractice('C0001 | a\nC0001 | b', afterSample), /unique/);
+  assert.throws(() => comparePractice('C0001 | a\nC0001 | b', afterSample), /C0001 appears in Before on lines 1 and 2/);
+  assert.throws(() => comparePractice(beforeSample, '\r\nC0001 | a\r\n\r\nC0001 | b'), /C0001 appears in After on lines 2 and 4/);
   assert.throws(() => comparePractice('not a numbered clause', afterSample), /one clause/);
   assert.throws(() => comparePractice('  ', afterSample), /1 to 24/);
 });
