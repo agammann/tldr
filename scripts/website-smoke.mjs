@@ -95,6 +95,18 @@ try {
   await page.locator('#practice-after').fill('\nC0001 | First\nC0001 | Duplicate');
   await page.locator('#practice-form').getByRole('button', { name: 'Compare clauses' }).click();
   assert.match(await practice.innerText(), /C0001 appears in After on lines 2 and 3/);
+  await page.locator('#practice-reset').click();
+  await page.locator('#practice-before').fill('C0001 | First\n\nMalformed clause');
+  await page.locator('#practice-form').getByRole('button', { name: 'Compare clauses' }).click();
+  assert.match(await practice.innerText(), /Invalid clause format in Before on line 3/);
+  await page.locator('#practice-reset').click();
+  await page.locator('#practice-after').fill('\nC0001 | First\n\nC0002 missing separator');
+  await page.locator('#practice-form').getByRole('button', { name: 'Compare clauses' }).click();
+  assert.match(await practice.innerText(), /Invalid clause format in After on line 4/);
+  await page.locator('#practice-after').fill('\nC0001 | First\n\nC0002 | <fictional> & example');
+  await page.locator('#practice-form').getByRole('button', { name: 'Compare clauses' }).click();
+  assert.match(await practice.innerText(), /<fictional> & example/);
+  assert.equal(await practice.locator('fictional').count(), 0);
   await page.locator('#practice-guide-load').click();
   assert.deepEqual(await practice.locator('h4').allTextContents(), ['C0001 · Unchanged', 'C0002 · Changed', 'C0003 · Removed', 'C0004 · Added']);
   assert.equal(await page.locator('#practice-before:focus').count(), 1);
