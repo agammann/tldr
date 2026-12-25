@@ -4,7 +4,7 @@ import path from 'node:path';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const read = file => readFileSync(path.join(root, file), 'utf8');
-const files = ['index.html', 'styles.css', 'app.js', 'hosted-review.mjs', 'review-contract.mjs'];
+const files = ['index.html', 'styles.css', 'app.js', 'hosted-review.mjs', 'review-contract.mjs', 'practice-compare.mjs'];
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8' };
 const assets = Object.fromEntries(files.map(file => [file === 'index.html' ? '/' : '/' + file, { type: types[path.extname(file)], data: Buffer.from(read(file)).toString('base64') }]));
 // These two dependency-free modules form the Worker. Keep the import explicit so
@@ -28,4 +28,4 @@ mkdirSync(path.join(root, 'dist/server'), { recursive: true });
 mkdirSync(path.join(root, 'dist/.openai'), { recursive: true });
 writeFileSync(path.join(root, 'dist/server/index.js'), worker);
 writeFileSync(path.join(root, 'dist/.openai/hosting.json'), read('.openai/hosting.json'));
-console.log('Built tldr website Worker and five public assets.');
+console.log('Built tldr website Worker and six public assets.');

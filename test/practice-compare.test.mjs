@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { comparePractice, beforeSample, afterSample } from '../website/practice-compare.mjs';
+
+test('fictional sample reports two changed clauses and one unchanged', () => {
+  assert.deepEqual(comparePractice(beforeSample, afterSample).map(row => row.status), ['Unchanged','Changed','Changed']);
+});
+test('comparison is ID-based, preserves literal text and detects additions and removals', () => {
+  assert.deepEqual(comparePractice('C0002 | old\nC0001 | same', 'C0003 | new\nC0001 | same').map(row => [row.id,row.status,row.before,row.after]),
+    [['C0001','Unchanged','same','same'],['C0002','Removed','old',null],['C0003','Added',null,'new']]);
+});
+test('duplicates and malformed or empty samples fail instead of guessing clause identity', () => {
+  assert.throws(() => comparePractice('C0001 | a\nC0001 | b', afterSample), /unique/);
+  assert.throws(() => comparePractice('not a numbered clause', afterSample), /one clause/);
+  assert.throws(() => comparePractice('  ', afterSample), /1 to 24/);
+});
