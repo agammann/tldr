@@ -1,6 +1,8 @@
 // Deliberately local, literal comparison of numbered fictional clauses.
 export const beforeSample = 'C0001 | Your trial is 14 days.\nC0002 | The plan renews at $6 each month.\nC0003 | We may use notes to train AI models.';
 export const afterSample = 'C0001 | Your trial is 14 days.\nC0002 | The plan renews at $12 each month.\nC0003 | We do not use notes to train AI models.';
+export const guideBefore = 'C0001 | Trial lasts 14 days.\nC0002 | Renewal costs $6.\nC0003 | Paper receipts are included.';
+export const guideAfter = 'C0001 | Trial lasts 14 days.\nC0002 | Renewal costs $8.\nC0004 | Email receipts are included.';
 function parse(text) {
   if (typeof text !== 'string' || text.length > 12000) throw Error('Each sample must be at most 12,000 characters.');
   const clauses = new Map();
@@ -57,6 +59,12 @@ if (typeof document !== 'undefined') {
   }
   document.getElementById('practice-form').addEventListener('submit', event => { event.preventDefault(); render(); });
   document.getElementById('practice-reset').addEventListener('click', reset);
+  document.getElementById('practice-guide-load').addEventListener('click', () => {
+    before.value = guideBefore;
+    after.value = guideAfter;
+    render();
+    before.focus();
+  });
   for (const input of [before, after]) input.addEventListener('input', () => { result.textContent = 'Edited. Select Compare clauses to update the result.'; });
   reset();
 }

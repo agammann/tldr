@@ -88,6 +88,12 @@ try {
   await page.locator('#practice-reset').click();
   assert.deepEqual(await practice.locator('h4').allTextContents(), ['C0001 · Unchanged', 'C0002 · Changed', 'C0003 · Changed']);
   assert.deepEqual(visitorRequests, []);
+  await page.locator('#practice-guide-load').click();
+  assert.deepEqual(await practice.locator('h4').allTextContents(), ['C0001 · Unchanged', 'C0002 · Changed', 'C0003 · Removed', 'C0004 · Added']);
+  assert.equal(await page.locator('#practice-before:focus').count(), 1);
+  await page.locator('#practice-reset').click();
+  assert.deepEqual(await practice.locator('h4').allTextContents(), ['C0001 · Unchanged', 'C0002 · Changed', 'C0003 · Changed']);
+  assert.deepEqual(visitorRequests, []);
   report.checks.localPracticeComparison = true;
   const draft = 'Your subscription costs $12 monthly.\n\nCancel at any time. Refunds are unavailable except where law requires them.';
   await page.locator('#terms-input').fill(draft);

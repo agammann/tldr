@@ -16,3 +16,5 @@
 @media(max-width:580px){#hosted-form{padding:20px 16px}#hosted-results{grid-template-columns:1fr}.hosted-clause{padding:20px}.hosted-intro h2{font-size:2.7rem}.hosted{padding-top:45px}}
 
 #practice-form textarea{resize:vertical;margin-bottom:18px;min-height:100px}#practice-results{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;overflow-wrap:anywhere}#practice-results>p{grid-column:1/-1}
+
+.practice-guide{margin-top:24px;padding:18px;border:1px solid #63705b;border-radius:8px;background:#181d22}.practice-guide h3{font-size:1.2rem;margin-bottom:12px}.practice-guide code{color:var(--acid);overflow-wrap:anywhere}.practice-guide p{font-size:1rem;line-height:1.5;margin:10px 0}.practice-guide button{background:var(--acid);color:#172110;border:1px solid #68755d;border-radius:6px;padding:10px 12px;min-height:44px;font:inherit;cursor:pointer}
