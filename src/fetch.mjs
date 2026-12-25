@@ -2,7 +2,7 @@ import https from 'node:https';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import ipaddr from 'ipaddr.js';
-import { parseHTML } from 'linkedom';
+import { parse } from 'parse5';
 import { MAX_TEXT } from './review.mjs';
 
 export const MAX_BYTES = 1024 * 1024;
@@ -56,19 +56,66 @@ function requestOnce(url, address, signal) {
   });
 }
 
+const OMIT_TAGS = new Set(['script', 'style', 'noscript', 'template']);
+const BLOCK_TAGS = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'nav', 'li', 'h1', 'h2', 'h3', 'h4', 'tr', 'br']);
+
+// A static HTML tree is all we need. Walk it iteratively so deeply nested
+// pages do not overflow text extraction, and never execute scripts or load URLs.
+function* pageNodes(root, separators = false) {
+  const stack = [{ node: root, closing: false }];
+  while (stack.length) {
+    const entry = stack.pop();
+    const { node, closing } = entry;
+    if (closing) { yield entry; continue; }
+    if (OMIT_TAGS.has(node.tagName)) continue;
+    yield entry;
+    if (separators && (BLOCK_TAGS.has(node.tagName) || node.tagName === 'td' || node.tagName === 'th')) {
+      stack.push({ node, closing: true });
+    }
+    for (let i = (node.childNodes?.length ?? 0) - 1; i >= 0; i--) {
+      stack.push({ node: node.childNodes[i], closing: false });
+    }
+  }
+}
+
+function textContent(root) {
+  const parts = [];
+  for (const { node } of pageNodes(root)) if (node.nodeName === '#text') parts.push(node.value);
+  return parts.join('');
+}
+
 export function extractPage(body, type) {
   if (type.startsWith('text/plain')) return { text: body.trim(), title: '', links: [], extraction: 'plain_text' };
-  const { document } = parseHTML(body);
+  const document = parse(body);
   const truncate = (text, limit) => text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit);
-  const title = truncate(document.querySelector('title')?.textContent?.trim() || '', 300);
-  for (const el of document.querySelectorAll('script,style,noscript,template')) el.remove();
+  let title = '', foundTitle = false, root = null;
+  for (const { node } of pageNodes(document)) {
+    if (!foundTitle && node.tagName === 'title') {
+      title = truncate(textContent(node).trim(), 300);
+      foundTitle = true;
+    }
+    if (!root && node.tagName === 'body') root = node;
+    if (root && foundTitle) break;
+  }
   // Retain the whole body: guessing main/article can silently omit incorporated terms.
-  const root = document.querySelector('body') || document.documentElement;
-  const links = [...root.querySelectorAll('a[href]')].map(a => ({ label: truncate(a.textContent.trim(), 200), href: truncate(a.getAttribute('href'), 2000) }));
-  for (const el of root.querySelectorAll('td,th')) el.appendChild(document.createTextNode(' '));
-  for (const el of root.querySelectorAll('p,div,section,article,header,footer,nav,li,h1,h2,h3,h4,tr,br')) el.appendChild(document.createTextNode('\n\n'));
-  const text = root.textContent.replace(/[ \t]+/g, ' ').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-  return { text, title, links: links.slice(0, 100), links_omitted: Math.max(0, links.length - 100), extraction: 'static_html_body' };
+  root ??= document;
+  const parts = [], links = [];
+  let linkCount = 0;
+  for (const { node, closing } of pageNodes(root, true)) {
+    if (closing) {
+      parts.push(node.tagName === 'td' || node.tagName === 'th' ? ' ' : '\n\n');
+    } else if (node.nodeName === '#text') {
+      parts.push(node.value);
+    } else if (node.tagName === 'a') {
+      const href = node.attrs.find(attr => attr.name === 'href' && !attr.namespace);
+      if (href) {
+        linkCount++;
+        if (links.length < 100) links.push({ label: truncate(textContent(node).trim(), 200), href: truncate(href.value, 2000) });
+      }
+    }
+  }
+  const text = parts.join('').replace(/[ \t]+/g, ' ').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { text, title, links, links_omitted: linkCount - links.length, extraction: 'static_html_body' };
 }
 
 export async function fetchTerms(value) {

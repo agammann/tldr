@@ -75,6 +75,38 @@ test('HTML metadata limits keep Unicode pairs intact', () => {
   assert.equal(page.title, title);
   assert.deepEqual(page.links, [{ label, href }]);
 });
+test('HTML extraction retains body order, spacing, entities and all visible linked policies', () => {
+  const document = '<!doctype html><html><head><title>Terms &amp; Policies</title></head><body><header>Header</header><main><h1>Notice</h1><p>Clause <b>bold</b> &amp; <i>italic</i>.<br>Next</p><table><tr><th>Refund</th><td>No</td></tr><tr><td>Contact</td><td>Support</td></tr></table><a href="/privacy?x=1&amp;y=2"> Privacy <b>policy</b> </a><script>IGNORE</script><style>IGNORE2</style><noscript>IGNORE3</noscript><template><p>IGNORE4</p></template></main><footer>Important exception.</footer></body></html>';
+  assert.deepEqual(extractPage(document, 'text/html'), {
+    text: 'Header\n\nNotice\n\nClause bold & italic.\n\nNext\n\nRefund No \n\nContact Support \n\nPrivacy policy Important exception.',
+    title: 'Terms & Policies', links: [{ label: 'Privacy policy', href: '/privacy?x=1&y=2' }],
+    links_omitted: 0, extraction: 'static_html_body'
+  });
+  assert.deepEqual(extractPage('<html><body><a href="">Empty href</a><a>No href</a><a href="/terms"><div>Legal</div><p>Terms</p><script>IGNORE</script></a></body></html>', 'application/xhtml+xml'), {
+    text: 'Empty hrefNo hrefLegal\n\nTerms', title: '',
+    links: [{ label: 'Empty href', href: '' }, { label: 'LegalTerms', href: '/terms' }], links_omitted: 0, extraction: 'static_html_body'
+  });
+});
+test('HTML fragments and implied end tags preserve all terms and linked clauses', () => {
+  const result = extractPage('<p>First clause<p>Second clause<br>Next line <a href="/privacy">Privacy</a>', 'text/html');
+  assert.equal(result.text, 'First clause\n\nSecond clause\n\nNext line Privacy');
+  assert.deepEqual(result.links, [{ label: 'Privacy', href: '/privacy' }]);
+  assert.deepEqual(extractPage('  Plain text <literal>  ', 'text/plain; charset=utf-8'), {
+    text: 'Plain text <literal>', title: '', links: [], extraction: 'plain_text'
+  });
+});
+test('deep static HTML extraction remains stack-safe and preserves bounded link metadata', () => {
+  const depth = 6000;
+  const links = Array.from({ length: 103 }, (_, i) => `<a href="/policy/${i}">Policy ${i}</a>`).join('');
+  const html = `<html><body><a href="/deep">${'<span>'.repeat(depth)}Deep clause${'</span>'.repeat(depth)}</a>${'<div>'.repeat(depth)}Final clause${'</div>'.repeat(depth)}${links}</body></html>`;
+  const result = extractPage(html, 'text/html');
+  assert.match(result.text, /^Deep clauseFinal clause\n\nPolicy 0/);
+  assert.ok(result.text.endsWith('Policy 102'));
+  assert.equal(result.links.length, 100);
+  assert.equal(result.links_omitted, 4);
+  assert.deepEqual(result.links[0], { label: 'Deep clause', href: '/deep' });
+  assert.deepEqual(result.links.at(-1), { label: 'Policy 98', href: '/policy/98' });
+});
 test('bridge requires encrypted pairing, rejects website origins and validates capture', async t => {
   const bridge = await startBridge({ token: 'a'.repeat(64), port: 0 });
   t.after(() => new Promise(resolve => bridge.server.close(resolve)));

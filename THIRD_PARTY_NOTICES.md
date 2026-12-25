@@ -6,7 +6,7 @@ The source and extension archives contain original project files, not installed 
 | :--- | :--- | :--- |
 | `@modelcontextprotocol/sdk` | 1.32.2 | MIT |
 | `ipaddr.js` | 2.5.0 | MIT |
-| `linkedom` | 0.18.15 | ISC |
+| `parse5` | 8.1.1 | MIT |
 | `zod` | 4.6.7 | MIT |
 | `playwright` | 1.65.0 | Apache-2.0 |
 
