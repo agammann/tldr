@@ -10,7 +10,7 @@ function parse(text, version) {
   for (const [index, line] of text.split(/\r?\n/).entries()) {
     if (!line.trim()) continue;
     const match = /^\s*(C[0-9]{4})\s*\|\s*(\S.*?)\s*$/.exec(line);
-    if (!match) throw Error('Use one clause per line: C0001 | clause wording.');
+    if (!match) throw Error(`Invalid clause format in ${version} on line ${index + 1}. Use one clause per line: C0001 | clause wording.`);
     if (clauses.has(match[1])) throw Error(`Each clause ID must be unique: ${match[1]} appears in ${version} on lines ${firstSeen.get(match[1])} and ${index + 1}.`);
     firstSeen.set(match[1], index + 1);
     clauses.set(match[1], match[2]);
