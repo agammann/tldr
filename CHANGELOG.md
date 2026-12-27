@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.7
+
+- Compare editable fictional clauses and see the source line for a formatting error.
+
 ## 1.0.6
 
 - Keep baselines for the 30 most recently reviewed URLs in review order, even if the system clock moves backward.
